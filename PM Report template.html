@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editable Post-Mortem Report</title>
+    <style>
+        body {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 13px;
+            line-height: 1.4;
+            color: #000;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        .page {
+            background: #fff;
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto 20px auto;
+            padding: 15mm;
+            box-sizing: border-box;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        /* Repeating Single-Line Running Header */
+        .running-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #000;
+            padding-bottom: 5px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .running-header .h-left { text-align: left; width: 42%; }
+        .running-header .h-center { text-align: center; width: 30%; }
+        .running-header .h-right { text-align: right; width: 28%; }
+
+        table.print-wrapper {
+            width: 100%;
+            border: none;
+            border-collapse: collapse;
+            margin: 0;
+        }
+        table.print-wrapper > thead > tr > td,
+        table.print-wrapper > tbody > tr > td {
+            border: none;
+            padding: 0;
+        }
+        .header-title {
+            text-align: center;
+            margin: 10px 0 6px 0;
+        }
+        .header-title h2 {
+            margin: 0;
+            letter-spacing: 1px;
+            text-decoration: underline;
+            font-size: 18px;
+        }
+        .ref-container {
+            font-size: 10.5px;
+            line-height: 1.3;
+            border-bottom: 1px solid #000;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .ref-left { width: 85%; text-align: left; }
+        .ref-right { width: 15%; text-align: right; font-weight: bold; font-size: 12px; }
+
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        table.data-table th, table.data-table td {
+            border: 1px solid #000;
+            padding: 5px 8px;
+            vertical-align: top;
+            text-align: left;
+        }
+        .section-title {
+            background-color: #f0f0f0;
+            font-weight: bold;
+            font-size: 14px;
+            padding: 6px 8px;
+        }
+        .col-left { width: 45%; }
+        .col-right { width: 55%; }
+
+        /* Editable Fields Styling */
+        .edit-inline {
+            font-family: inherit;
+            font-size: inherit;
+            font-weight: bold;
+            color: #003366;
+            border: none;
+            border-bottom: 1px dashed #666;
+            background-color: #f9fcff;
+            padding: 1px 4px;
+            outline: none;
+        }
+        .edit-inline:focus {
+            background-color: #eef6ff;
+            border-bottom: 1px solid #0066cc;
+        }
+        textarea.edit-area {
+            width: 98%;
+            font-family: inherit;
+            font-size: inherit;
+            color: #003366;
+            border: 1px dashed #999;
+            background-color: #f9fcff;
+            padding: 3px 5px;
+            resize: vertical;
+            box-sizing: border-box;
+            outline: none;
+        }
+        textarea.edit-area:focus {
+            background-color: #eef6ff;
+            border: 1px solid #0066cc;
+        }
+        .signature-block {
+            margin-top: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        /* Controls & Backup Panel (Hidden in Print) */
+        .panel {
+            background: #fff;
+            width: 210mm;
+            margin: 0 auto 15px auto;
+            padding: 12px 15px;
+            box-sizing: border-box;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            font-family: Arial, sans-serif;
+            font-size: 13px;
+        }
+        .btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 10px;
+        }
+        .btn {
+            background-color: #0066cc;
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn-green { background-color: #28a745; }
+        .btn-red { background-color: #cc3300; }
+        .btn-dark { background-color: #444; }
+        .btn-orange { background-color: #e67e22; }
+
+        .saved-list {
+            max-height: 180px;
+            overflow-y: auto;
+            border-top: 1px solid #eee;
+            margin-top: 8px;
+            padding-top: 8px;
+        }
+        .saved-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 12.5px;
+        }
+        .saved-item:hover { background: #f9fcff; }
+        .status-msg {
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: #155724;
+            min-height: 16px;
+        }
+
+        /* Print specific CSS with Page Numbers */
+        @page {
+            size: A4;
+            margin: 10mm 12mm 14mm 12mm;
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: "Times New Roman", Times, serif;
+                font-size: 11px;
+                color: #000;
+            }
+        }
+
+        @media print {
+            body { background: #fff; padding: 0; }
+            .page {
+                box-shadow: none;
+                margin: 0;
+                padding: 0;
+                width: auto;
+                min-height: auto;
+            }
+            .no-print { display: none !important; }
+            .edit-inline, textarea.edit-area {
+                border: none !important;
+                background: transparent !important;
+                color: #000 !important;
+                resize: none;
+                padding: 0;
+                overflow: visible;
+            }
+            table.print-wrapper > thead { display: table-header-group; }
+            table.data-table tr { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Control Panel (प्रिंटमध्ये दिसणार नाही) -->
+<div class="panel no-print">
+    <div class="btn-row">
+        <button class="btn btn-green" onclick="saveCurrentRecord()">Save Record</button>
+        <button class="btn" onclick="window.print()">Print / Save PDF (A4)</button>
+        <button class="btn btn-dark" onclick="exportJSON()">JSON Backup</button>
+        <button class="btn btn-orange" onclick="document.getElementById('jsonFileInput').click()">JSON Restore</button>
+        <input type="file" id="jsonFileInput" accept=".json" style="display:none" onchange="importJSON(event)">
+        <button class="btn btn-red" onclick="clearForm()">New / Clear Form</button>
+    </div>
+
+    <div class="status-msg" id="statusMsg"></div>
+
+    <div class="saved-list" id="savedListContainer">
+        <strong>Saved Cases (<span id="savedCount">0</span>):</strong>
+        <div id="savedListItems" style="margin-top:5px; color:#666;">कोणताही रेकॉर्ड सेव्ह केलेला नाही.</div>
+    </div>
+</div>
+
+<div id="pmFormContainer">
+    <!-- मुख्य अहवाल (पृष्ठ १ ते ५) -->
+    <div class="page">
+        <table class="print-wrapper">
+            <thead>
+                <tr>
+                    <td>
+                        <div class="running-header">
+                            <div class="h-left"><input type="text" data-key="hospital_name" class="edit-inline sync-hospital" placeholder="Enter Hospital Name" style="width: 95%;" oninput="syncFields('hospital', this.value)"></div>
+                            <div class="h-center">Date: <input type="text" data-key="pm_date" class="edit-inline sync-date" placeholder="DD/MM/YYYY" style="width: 85px;" oninput="syncFields('date', this.value)"></div>
+                            <div class="h-right">PM No.: <input type="text" data-key="pm_no" class="edit-inline sync-pm" placeholder="000/2026" style="width: 75px;" oninput="syncFields('pm', this.value)"></div>
+                        </div>
+                    </td>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <div class="header-title">
+                            <h2>POST-MORTEM REPORT</h2>
+                        </div>
+
+                        <div class="ref-container">
+                            <div class="ref-left">
+                                Y.P.P.-200000-6-2016-PA4*-(0)74 G.R.G.D.No.733/33, dated 16-6-41<br>
+                                and G.R.II AND L.G.D.No.733/33, dated 11-12-1947,<br>
+                                vide Surgeon General with Govt. of Maharashtra, Bombay's Letter No. BOM/1462/19937/1, Dated 4-7-62.
+                            </div>
+                            <div class="ref-right">
+                                CM67e
+                            </div>
+                        </div>
+
+                        <p style="line-height: 1.8;">
+                            Memorandum of a Post-Mortem Examination held at <input type="text" data-key="hospital_name_memo" class="edit-inline sync-hospital" placeholder="Hospital Name" style="width: 190px;" oninput="syncFields('hospital', this.value)"> on the dead body of
+                            <input type="text" data-key="patient_name" class="edit-inline" placeholder="Deceased / Patient Full Name" style="width: 230px;">
+                            of village <input type="text" data-key="village_name" class="edit-inline" placeholder="Village Name" style="width: 130px;">,
+                            Tal &amp; Dist:- <input type="text" data-key="tal_dist" class="edit-inline" placeholder="Tal & Dist" style="width: 130px;"> by <strong>Dr.</strong> <input type="text" data-key="doctor_name_memo" class="edit-inline sync-doctor" placeholder="Doctor Name" style="width: 180px;" oninput="syncFields('doctor', this.value)">.
+                        </p>
+
+                        <!-- 1. General Particulars -->
+                        <table class="data-table">
+                            <tr><td colspan="2" class="section-title">1. General Particulars</td></tr>
+                            <tr>
+                                <td class="col-left">1. (a) By whom was the corpse sent?</td>
+                                <td class="col-right"><textarea data-key="q1a" class="edit-area" rows="1" placeholder="PSI / Police Station Name..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(b) Name of the place (from which sent)</td>
+                                <td><textarea data-key="q1b" class="edit-area" rows="1" placeholder="Place / Village, Tal & Dist"></textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(c) Distance of place from which sent?</td>
+                                <td><input type="text" data-key="q1c" class="edit-inline" style="width: 60px;" placeholder="0"> Km</td>
+                            </tr>
+                            <tr>
+                                <td>2. By whom was the corpse brought?</td>
+                                <td><textarea data-key="q2" class="edit-area" rows="1" placeholder="Constable Name / Buckle No."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td>3. By whom Identified?</td>
+                                <td><textarea data-key="q3" class="edit-area" rows="1" placeholder="Relative / Identifier Name"></textarea></td>
+                            </tr>
+                            <tr>
+                                <td>4. The Date, hour and minute of its receipt.</td>
+                                <td><input type="text" data-key="q4" class="edit-inline" placeholder="DD/MM/YYYY At HH:MM AM/PM" style="width: 90%;"></td>
+                            </tr>
+                            <tr>
+                                <td>(a) The Date, hour and minute of beginning of post-mortem examination.</td>
+                                <td><input type="text" data-key="q4a" class="edit-inline" placeholder="DD/MM/YYYY At HH:MM AM/PM" style="width: 90%;"></td>
+                            </tr>
+                            <tr>
+                                <td>(b) The Date, hour and minute of ending of post-mortem examination.</td>
+                                <td><input type="text" data-key="q4b" class="edit-inline" placeholder="DD/MM/YYYY At HH:MM AM/PM" style="width: 90%;"></td>
+                            </tr>
+                            <tr>
+                                <td>5. Substance of accompanying report from Police Officer or Magistrate, together with the date of death, if known. Supposed cause of death or reason for examination.</td>
+                                <td><textarea data-key="q5" class="edit-area" rows="2">As per Inquest Panchnama, there is history of </textarea></td>
+                            </tr>
+                            <tr>
+                                <td>6. If not examined at Dispensary or hospital:<br>
+                                    (a) Name of place where examined.<br>
+                                    (b) Distance from Dispensary or Hospital.<br>
+                                    (c) Reason why the body was not sent to the Dispensary or Hospital.
+                                </td>
+                                <td><textarea data-key="q6" class="edit-area" rows="2">Not Applicable.</textarea></td>
+                            </tr>
+                        </table>
+
+                        <!-- 2. External Examination -->
+                        <table class="data-table">
+                            <tr><td colspan="2" class="section-title">2. External Examination</td></tr>
+                            <tr>
+                                <td class="col-left">7. Sex, apparent age, race or caste.<br><br>Description of clothes and of ornaments on the body.</td>
+                                <td class="col-right">
+                                    <input type="text" data-key="q7_info" class="edit-inline" placeholder="Sex, Age (Yrs), Religion/Caste" style="width: 95%; margin-bottom: 6px;"><br>
+                                    <textarea data-key="q7_clothes" class="edit-area" rows="2" placeholder="Description of clothes and ornaments..."></textarea>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>8. Condition of the clothes — Whether wet with water, stained with blood or soiled with vomit or faecal matter.</td>
+                                <td><textarea data-key="q8" class="edit-area" rows="1">Normal</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>9. Special mark on the skin such as scars, tattooing, etc., any malformations, peculiarities or other marks of identification. State of teeth.<br><br>In newly born infant, length, weight, hair, nails, umbilical cord, placenta details.</td>
+                                <td>
+                                    <textarea data-key="q9_marks" class="edit-area" rows="2" placeholder="Identification marks (e.g. Mole, Scar...)"></textarea>
+                                    <textarea data-key="q9_infant" class="edit-area" rows="1" style="margin-top: 4px;">Not Applicable</textarea>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>10. Condition of Body — Whether well-nourished, thin, warm or cold.</td>
+                                <td><textarea data-key="q10" class="edit-area" rows="1">Well Nourished and cold</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>11. Rigor Mortis — Well-marked, slight or absent. Whether present in the whole body or parts only.</td>
+                                <td><textarea data-key="q11" class="edit-area" rows="1">Well-marked in all four limbs</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>12. Extent and sign of decomposition. Presence of post-mortem lividity in buttocks, loins, back and thighs or bullae present, nature of contained fluid, condition of cuticle.</td>
+                                <td><textarea data-key="q12" class="edit-area" rows="3">No signs of decomposition. Post-mortem lividity developed on back, buttocks and posterior aspect of thighs over pressure points and fixed.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>13. Features — whether natural or swollen, state of eyes, position of tongue. Nature of fluid oozing from mouth or ears.</td>
+                                <td><textarea data-key="q13" class="edit-area" rows="2">Both eyes open. Tongue inside/protruded. Salivary secretion / fluid: </textarea></td>
+                            </tr>
+                            <tr>
+                                <td>14. Condition of skin — Marks of blood, etc. In suspected drowning, presence/absence of cutis anserina.</td>
+                                <td><textarea data-key="q14" class="edit-area" rows="1">Dry skin, cyanosis.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>15. Injuries to the genitalia, indication of purging.</td>
+                                <td><textarea data-key="q15" class="edit-area" rows="2">Purging present / absent. No injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>16. Position of limbs — Especially of arms and fingers in suspected drowning, sand/earth within nails or on skin.</td>
+                                <td><textarea data-key="q16" class="edit-area" rows="2">Body in supine position and all four limbs straight.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>17. Surface wounds and injuries — Their nature, position, dimensions, probable age and causes. Condition of subcutaneous tissues if bruises present.</td>
+                                <td><textarea data-key="q17" class="edit-area" rows="5" placeholder="Describe surface wounds, ligature mark, size, dissection findings..."></textarea></td>
+                            </tr>
+                            <tr>
+                                <td>18. Other injuries discovered by external examination or palpation as fracture etc.</td>
+                                <td><textarea data-key="q18" class="edit-area" rows="2">Intact, no fracture noted on external examination or palpation.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(a) Can you say definitely that the injuries shown against Sr. No. 17 &amp; 18 are ante-mortem?</td>
+                                <td><textarea data-key="q18a" class="edit-area" rows="1">Yes, Ante-Mortem.</textarea></td>
+                            </tr>
+                        </table>
+
+                        <!-- 3. Internal Examination -->
+                        <table class="data-table">
+                            <tr><td colspan="2" class="section-title">3. Internal Examination</td></tr>
+                            <tr>
+                                <td class="col-left">19. <strong>Head</strong><br>(1) Injuries under the scalp, their nature.</td>
+                                <td class="col-right"><textarea data-key="q19_1" class="edit-area" rows="1">Intact, No injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(2) Skull — Vault and base, fractures, sites, dimensions, directions etc.</td>
+                                <td><textarea data-key="q19_2" class="edit-area" rows="1">Intact, No fracture.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(3) Brain — appearance of coverings, size, weight, general condition and any abnormality.</td>
+                                <td><textarea data-key="q19_3" class="edit-area" rows="2">Meninges: Intact, Congested.
+Brain: Intact, no injury, congested, oedematous.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>20. <strong>Thorax</strong><br>(a) Walls, ribs, cartilages</td>
+                                <td><textarea data-key="q20a" class="edit-area" rows="1">Intact, no injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(b) Pleura</td>
+                                <td><textarea data-key="q20b" class="edit-area" rows="1">Intact, no injury, no blood or free fluid present in pleural cavity.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(c) Larynx, Trachea and Bronchi</td>
+                                <td><textarea data-key="q20c" class="edit-area" rows="1">Intact, no injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(d) Right Lung</td>
+                                <td><textarea data-key="q20d" class="edit-area" rows="1">Intact, Congested.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(e) Left Lung</td>
+                                <td><textarea data-key="q20e" class="edit-area" rows="1">Intact, Congested.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(f) Pericardium</td>
+                                <td><textarea data-key="q20f" class="edit-area" rows="1">Intact, no injury, no abnormal collection in pericardium.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(g) Heart with weight</td>
+                                <td><textarea data-key="q20g" class="edit-area" rows="1">Intact, No injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(h) Large vessels</td>
+                                <td><textarea data-key="q20h" class="edit-area" rows="1">Intact, No injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(i) Additional remarks</td>
+                                <td><textarea data-key="q20i" class="edit-area" rows="1">Nil</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>21. <strong>Abdomen</strong><br>(a) Wall</td>
+                                <td><textarea data-key="q21a" class="edit-area" rows="1">Intact, no injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(b) Peritoneum cavity</td>
+                                <td><textarea data-key="q21b" class="edit-area" rows="1">Intact, no injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(c) Buccal cavity, teeth, tongue and pharynx</td>
+                                <td><textarea data-key="q21c" class="edit-area" rows="1">Intact, no injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(d) Esophagus</td>
+                                <td><textarea data-key="q21d" class="edit-area" rows="1">Intact, no injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(e) Stomach and its contents</td>
+                                <td><textarea data-key="q21e" class="edit-area" rows="2">Intact, contains about _____ ml semi-digested food particles, no peculiar smell perceived, mucosa pale.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(f) Small intestine and its contents</td>
+                                <td><textarea data-key="q21f" class="edit-area" rows="1">Intact, partly loaded with gases and faeces.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(g) Large intestine and its contents</td>
+                                <td><textarea data-key="q21g" class="edit-area" rows="1">Intact, partly loaded with gases and faeces.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(h) Liver and Gall Bladder</td>
+                                <td><textarea data-key="q21h" class="edit-area" rows="1">Intact, no injury, congested.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(i) Pancreas and suprarenal</td>
+                                <td><textarea data-key="q21i" class="edit-area" rows="1">Intact, no injury, congested.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(j) Spleen</td>
+                                <td><textarea data-key="q21j" class="edit-area" rows="1">Intact, no injury, congested.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(k) Kidneys</td>
+                                <td><textarea data-key="q21k" class="edit-area" rows="1">Intact, no injury, congested.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(l) Bladder</td>
+                                <td><textarea data-key="q21l" class="edit-area" rows="1">Intact, Empty.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>(m) Organs of generation</td>
+                                <td><textarea data-key="q21m" class="edit-area" rows="1">No abnormality detected.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>Additional remark — Medical Officer's deduction from stomach contents as to time of death and last meal.</td>
+                                <td><textarea data-key="q21_add" class="edit-area" rows="1">Nil</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>State which viscera have been retained for chemical examination and quote bottle numbers.</td>
+                                <td><textarea data-key="viscera" class="edit-area" rows="1">Viscera not preserved.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td>22. <strong>Spine and spinal cord</strong></td>
+                                <td><textarea data-key="q22" class="edit-area" rows="1">Not opened. Intact, No injury.</textarea></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Opinion as to probable cause of death:</strong></td>
+                                <td><textarea data-key="cause_of_death" class="edit-area" rows="2" placeholder="Enter probable cause of death..."></textarea></td>
+                            </tr>
+                        </table>
+
+                        <div class="signature-block">
+                            <div>
+                                <p><strong>Date:</strong> <input type="text" data-key="sign_date" class="edit-inline sync-date" placeholder="DD/MM/YYYY" style="width: 90px;" oninput="syncFields('date', this.value)"></p>
+                            </div>
+                            <div style="text-align: center;">
+                                <p style="margin-bottom: 4px;">_____________________________</p>
+                                <p style="margin: 2px 0;"><strong>Dr.</strong> <input type="text" data-key="doctor_name_sign" class="edit-inline sync-doctor" placeholder="Medical Officer Name" style="width: 160px; text-align: center;" oninput="syncFields('doctor', this.value)"></p>
+                                <p style="margin: 2px 0;"><strong>MMC Reg. No.:</strong> <input type="text" data-key="mmc_reg" class="edit-inline" placeholder="Reg. No." style="width: 110px; text-align: center;"></p>
+                                <p style="margin: 2px 0;">Medical Officer</p>
+                                <p style="margin: 2px 0;"><input type="text" data-key="hospital_name_sign" class="edit-inline sync-hospital" placeholder="Hospital Name" style="width: 190px; text-align: center;" oninput="syncFields('hospital', this.value)"></p>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- शेवटच्या पानासाठी (Page 6 - Original Format) -->
+    <div class="page" style="page-break-before: always; font-size: 14px; line-height: 1.8;">
+
+        <div class="running-header" style="margin-bottom: 25px;">
+            <div class="h-left"><input type="text" data-key="hospital_name_p6" class="edit-inline sync-hospital" placeholder="Enter Hospital Name" style="width: 95%;" oninput="syncFields('hospital', this.value)"></div>
+            <div class="h-center">Date: <input type="text" data-key="pm_date_p6" class="edit-inline sync-date" placeholder="DD/MM/YYYY" style="width: 85px;" oninput="syncFields('date', this.value)"></div>
+            <div class="h-right">PM No.: <input type="text" data-key="pm_no_p6" class="edit-inline sync-pm" placeholder="000/2026" style="width: 75px;" oninput="syncFields('pm', this.value)"></div>
+        </div>
+
+        <p style="margin-bottom: 25px;">
+            1. Place &ndash; Dispensary / Hospital: &ndash; <input type="text" data-key="p6_place" class="edit-inline sync-hospital" placeholder="Hospital Name & Dist." style="width: 280px;" oninput="syncFields('hospital', this.value)">
+        </p>
+
+        <div style="margin-left: 20px; margin-bottom: 25px;">
+            <p style="margin: 8px 0;">
+                Forwarded to the Police Sub-Inspector, 
+                <input type="text" data-key="p6_ps" class="edit-inline" placeholder="Police Station" style="width: 220px;">
+            </p>
+            <p style="margin: 8px 0;">
+                Reference to his No. 
+                <input type="text" data-key="p6_ref_no" class="edit-inline" placeholder="Ref No." style="width: 160px;">
+                of <input type="text" data-key="p6_ref_date" class="edit-inline" placeholder="Date" style="width: 130px;">
+            </p>
+            <p style="margin: 8px 0;">
+                for information with PM No. 
+                <input type="text" data-key="p6_pm_no" class="edit-inline sync-pm" placeholder="000/2026" style="width: 110px;" oninput="syncFields('pm', this.value)">
+            </p>
+        </div>
+
+        <p style="margin-bottom: 25px; text-align: justify;">
+            2. Viscera has not preserved. It may please be stated immediately whether examination by the chemical analyzer is necessary or it is to be destroyed.
+        </p>
+
+        <p style="margin-bottom: 35px;">
+            Copy forwarded with compliments to the Civil Surgeon, <input type="text" data-key="p6_cs_dist" class="edit-inline" placeholder="District" style="width: 120px;"> for information with 
+            <input type="text" data-key="p6_cs_with" class="edit-inline" style="width: 130px;"> 
+            on <input type="text" data-key="p6_cs_on" class="edit-inline" placeholder="Date" style="width: 110px;">
+        </p>
+
+        <div style="margin-bottom: 30px;">
+            <p style="margin: 10px 0;">Seen and examined by the Civil Surgeon,</p>
+            <p style="margin: 10px 0;">Date: <input type="text" data-key="p6_seen_date" class="edit-inline" placeholder="DD/MM/YYYY" style="width: 130px;"></p>
+            <p style="margin: 10px 0;">Remark of the Civil Surgeon:</p>
+            <textarea data-key="p6_cs_remark" class="edit-area" rows="3" style="margin-top: 5px;"></textarea>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; margin-top: 60px;">
+            <div style="text-align: center; width: 220px;">
+                <p style="margin: 0;">__________________________</p>
+                <p style="margin: 5px 0 0 0;"><strong>M.M.S. Officer</strong></p>
+                <p style="margin: 2px 0 0 0;">Civil Surgeon.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'pm_report_records_v1';
+    let currentEditingId = null;
+
+    // पेजेस लोड झाल्यावर सेव्ह केलेले रेकॉर्ड्स लोड करा
+    window.addEventListener('DOMContentLoaded', () => {
+        renderSavedList();
+    });
+
+    function showStatus(msg, isError = false) {
+        const el = document.getElementById('statusMsg');
+        el.style.color = isError ? '#cc3300' : '#155724';
+        el.textContent = msg;
+        setTimeout(() => { if (el.textContent === msg) el.textContent = ''; }, 4000);
+    }
+
+    // Hospital Name, Doctor Name, Date आणि PM No. सर्व ठिकाणी आपोआप अपडेट करण्यासाठी
+    function syncFields(type, value) {
+        document.querySelectorAll('.sync-' + type).forEach(el => {
+            if (el.value !== value) el.value = value;
+        });
+    }
+
+    function getFormData() {
+        const data = {};
+        document.querySelectorAll('[data-key]').forEach(el => {
+            data[el.getAttribute('data-key')] = el.value;
+        });
+        return data;
+    }
+
+    function setFormData(data) {
+        document.querySelectorAll('[data-key]').forEach(el => {
+            const k = el.getAttribute('data-key');
+            if (data[k] !== undefined) el.value = data[k];
+        });
+        if (data.hospital_name !== undefined) syncFields('hospital', data.hospital_name);
+        if (data.pm_date !== undefined) syncFields('date', data.pm_date);
+        if (data.pm_no !== undefined) syncFields('pm', data.pm_no);
+        if (data.doctor_name_memo !== undefined) syncFields('doctor', data.doctor_name_memo);
+    }
+
+    function getRecords() {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function saveRecords(records) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        renderSavedList();
+    }
+
+    function saveCurrentRecord() {
+        const data = getFormData();
+        const name = (data.patient_name || '').trim() || 'Unnamed Patient';
+        const pmNo = (data.pm_no || '').trim() || 'No PM#';
+        const date = (data.pm_date || '').trim() || '';
+
+        const records = getRecords();
+        const recordObj = {
+            id: currentEditingId || ('pm_' + Date.now()),
+            label: `${pmNo} - ${name} (${date})`,
+            updatedAt: new Date().toISOString(),
+            data: data
+        };
+
+        const existingIndex = records.findIndex(r => r.id === recordObj.id);
+        if (existingIndex >= 0) {
+            records[existingIndex] = recordObj;
+        } else {
+            records.unshift(recordObj);
+        }
+        currentEditingId = recordObj.id;
+        saveRecords(records);
+        showStatus('रेकॉर्ड ब्राउझरमध्ये यशस्वीरित्या सेव्ह झाला!');
+    }
+
+    function loadRecord(id) {
+        const records = getRecords();
+        const found = records.find(r => r.id === id);
+        if (found) {
+            currentEditingId = found.id;
+            setFormData(found.data);
+            showStatus('लोड केले: ' + found.label);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    }
+
+    function deleteRecord(id) {
+        if (!confirm('हा रेकॉर्ड डिलीट करायचा का?')) return;
+        let records = getRecords().filter(r => r.id !== id);
+        if (currentEditingId === id) currentEditingId = null;
+        saveRecords(records);
+        showStatus('रेकॉर्ड डिलीट केला.');
+    }
+
+    function clearForm() {
+        if (!confirm('नवीन फॉर्मसाठी सध्याची स्क्रीन साफ करायची का? (सेव्ह केलेले रेकॉर्ड सुरक्षित राहतील)')) return;
+        location.reload();
+    }
+
+    function renderSavedList() {
+        const records = getRecords();
+        document.getElementById('savedCount').textContent = records.length;
+        const container = document.getElementById('savedListItems');
+        if (records.length === 0) {
+            container.innerHTML = 'कोणताही रेकॉर्ड सेव्ह केलेला नाही.';
+            return;
+        }
+        container.innerHTML = records.map(r => `
+            <div class="saved-item">
+                <span><strong>${escapeHtml(r.label)}</strong></span>
+                <span>
+                    <button class="btn" style="padding:3px 8px; font-size:11px;" onclick="loadRecord('${r.id}')">Load / Edit</button>
+                    <button class="btn btn-red" style="padding:3px 8px; font-size:11px;" onclick="deleteRecord('${r.id}')">Delete</button>
+                </span>
+            </div>
+        `).join('');
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // JSON Backup
+    function exportJSON() {
+        const records = getRecords();
+        const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `PM_Reports_Backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showStatus('JSON बॅकअप डाउनलोड झाला!');
+    }
+
+    // JSON Restore
+    function importJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (!Array.isArray(imported)) throw new Error('Invalid JSON format');
+                saveRecords(imported);
+                showStatus(`${imported.length} रेकॉर्ड्स JSON मधून Restore झाले!`);
+            } catch (err) {
+                showStatus('JSON फाईल चुकीची आहे.', true);
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+</script>
+
+</body>
+</html>
