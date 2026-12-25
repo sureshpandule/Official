@@ -2,51 +2,160 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MEDICAL CERTIFICATE</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: 'Noto Sans Devanagari', Arial, sans-serif; margin: 20px; background: #f4f4f4; }
-    .toolbar { text-align: right; margin-bottom: 10px; }
-    .cert { max-width: 210mm; margin: auto; padding: 30px; background: #fff; border: 2px double #000; text-align: center; }
-    .header { border-bottom: 3px solid #000; padding-bottom: 8px; text-align: centre; }
-    h1 { margin: 0; text-align: center; }
-    .header input { font-size: 32px; width: 100%; }
-    h2 { text-decoration: underline; }
-    .date { text-align: right; margin: 20px 0; line-height: 1.8; }
-    .body { text-align: justify; text-indent: 40px; line-height: 2.5; font-size: 16px; }
-    input { border: none; background: transparent; color: #000; font: bold 16px inherit; text-align: left; outline: none; max-width: 100%; }
-    .footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 15px; margin-top: 70px; }
-    .footer p { margin: 0; }
+    body {
+      font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+      margin: 20px;
+      background: #f4f4f4;
+    }
+    .toolbar {
+      max-width: 210mm;
+      margin: 0 auto 10px auto;
+      text-align: right;
+    }
+    .toolbar button {
+      padding: 8px 18px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      background: #0d6efd;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+    }
+    .cert {
+      max-width: 210mm;
+      margin: auto;
+      padding: 35px;
+      background: #fff;
+      border: 2px double #000;
+      text-align: center;
+    }
+    .header {
+      border-bottom: 3px solid #000;
+      padding-bottom: 10px;
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      text-align: center;
+    }
+    .header input {
+      font-size: 28px;
+      font-weight: bold;
+      width: 100%;
+      text-align: center;
+      border-bottom: none;
+    }
+    h2 {
+      text-decoration: underline;
+      margin: 20px 0;
+      letter-spacing: 1px;
+    }
+    .date {
+      text-align: right;
+      margin: 20px 0;
+      line-height: 2;
+      font-size: 16px;
+    }
+    .body {
+      text-align: justify;
+      text-indent: 40px;
+      line-height: 2.6;
+      font-size: 16px;
+    }
+    input {
+      border: none;
+      border-bottom: 1px dotted #555;
+      background: transparent;
+      color: #000;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      outline: none;
+      max-width: 100%;
+      padding: 0 4px;
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 15px;
+      margin-top: 80px;
+      font-size: 16px;
+    }
+    .footer p {
+      margin: 0;
+      line-height: 1.8;
+    }
+    .footer .doc-sign {
+      text-align: center;
+    }
     @media print {
-      @page { size: A4; margin: 0;}
-      body { background: #fff; margin: 0; }
-      .toolbar { display: none; }
-      input { border-bottom: 1px solid #000; }
-      .header input { border: none; }
-      input::placeholder { color: transparent; }
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+      body {
+        background: #fff;
+        margin: 0;
+      }
+      .toolbar {
+        display: none;
+      }
+      .cert {
+        max-width: 100%;
+        border: 2px double #000;
+      }
+      input {
+        border-bottom: 1px solid #000;
+      }
+      .header input {
+        border-bottom: none;
+      }
+      input::placeholder {
+        color: transparent;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="toolbar"><button onclick="window.print()">Print</button></div>
+  <div class="toolbar">
+    <button onclick="window.print()">Print</button>
+  </div>
+
   <div class="cert">
-    <div class="header"><h1><input placeholder="Hospital Name"></h1></div>
-    <h2>MEDICAL CERTIFICATE</h2>
-    <div class="date">
-      Date: <input size="10" placeholder="DD/MM/YYYY"><br>
-      Place: <input size="10" placeholder="Place">
+    <div class="header">
+      <h1><input type="text" placeholder="Hospital Name"></h1>
     </div>
+
+    <h2>MEDICAL CERTIFICATE</h2>
+
+    <div class="date">
+      Date: <input type="text" size="12" placeholder="DD/MM/YYYY"><br>
+      Place: <input type="text" size="12" placeholder="Place">
+    </div>
+
     <p class="body">
-      This is to certify that Mr./Mrs./Miss. <input size="18" placeholder="Patient Name">,
-      age <input size="3" placeholder="Age"> years, resident of <input size="25" placeholder="Address">
-      was examined by me on <input size="10" placeholder="Date">.
-      He/she is suffering from <input size="18" placeholder="Illness">
-      and is advised rest for <input size="3" placeholder="Days"> days
-      from <input size="10" placeholder="From Date"> to <input size="10" placeholder="To Date">.
+      This is to certify that Mr./Mrs./Miss. <input type="text" size="22" placeholder="Patient Name">,
+      age <input type="text" size="3" placeholder="Age"> years, resident of <input type="text" size="28" placeholder="Address">
+      was examined by me on <input type="text" size="12" placeholder="Date">.
+      He/She is suffering from <input type="text" size="22" placeholder="Illness">
+      and is advised rest for <input type="text" size="3" placeholder="Days"> days
+      from <input type="text" size="12" placeholder="From Date"> to <input type="text" size="12" placeholder="To Date">.
     </p>
+
     <div class="footer">
       <p>Signature of<br>Patient / LTI</p>
-      <p>Signature<br><br><input size="16" placeholder="Doctor's Name"><br>Reg no. <input size="10" placeholder="1234567890"></p>
+      <p class="doc-sign">
+        Signature<br><br>
+        <input type="text" size="18" placeholder="Doctor's Name"><br>
+        Reg no. <input type="text" size="12" placeholder="1234567890">
+      </p>
     </div>
   </div>
 </body>
