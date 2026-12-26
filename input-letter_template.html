@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8">
+  <title>मराठी A4 अर्ज जनरेटर</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #e2e8f0;
+      font-family: 'Noto Sans Devanagari', 'Segoe UI', Arial, sans-serif;
+      color: #000000;
+    }
+
+    /* मुख्य लेआउट: डावीकडे फॉर्म, उजवीकडे A4 प्रीव्ह्यू */
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    /* डाव्या बाजूचा इनपुट फॉर्म */
+    .form-panel {
+      width: 360px;
+      background-color: #ffffff;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .form-panel h3 {
+      margin-top: 0;
+      margin-bottom: 15px;
+      text-align: center;
+      color: #1e293b;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .print-btn {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .print-btn:hover {
+      background-color: #1d4ed8;
+    }
+
+    /* उजव्या बाजूचे मुख्य A4 पान */
+    .letter {
+      width: 210mm;
+      min-height: 297mm;
+      padding: 20mm;
+      background-color: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .title {
+      text-align: center;
+      font-size: 24px;
+      font-weight: bold;
+      margin-top: 0;
+      margin-bottom: 25px;
+    }
+
+    .date {
+      text-align: right;
+      font-size: 16px;
+      margin-bottom: 20px;
+    }
+
+    .to-block {
+      font-size: 16px;
+      line-height: 1.8;
+      margin-bottom: 20px;
+      white-space: pre-line;
+    }
+
+    .subject {
+      font-size: 16px;
+      font-weight: bold;
+      text-indent: 40px;
+      line-height: 1.8;
+      margin-bottom: 20px;
+    }
+
+    .salutation {
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+
+    .content {
+      font-size: 16px;
+      line-height: 1.8;
+      text-align: justify;
+      text-indent: 40px;
+      margin-bottom: 15px;
+      white-space: pre-line;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 50px;
+    }
+
+    .signature {
+      text-align: center;
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    /* प्रिंट काढतानाचे नियम */
+    @page {
+      size: A4;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background-color: #ffffff;
+        padding: 0;
+      }
+
+      .form-panel {
+        display: none; /* प्रिंटमध्ये फॉर्म दिसणार नाही */
+      }
+
+      .container {
+        display: block;
+      }
+
+      .letter {
+        box-shadow: none;
+        width: 100%;
+        min-height: auto;
+        margin: 0;
+        padding: 20mm;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- डाव्या बाजूचा इनपुट फॉर्म -->
+    <div class="form-panel">
+      <h3>अर्जाची माहिती भरा</h3>
+
+      <div class="form-group">
+        <label>शीर्षक:</label>
+        <input type="text" id="in-title" value="अर्ज" oninput="updateLetter()">
+      </div>
+
+      <div class="form-group">
+        <label>दिनांक:</label>
+        <input type="text" id="in-date" value="२५/१२/२०२६" oninput="updateLetter()">
+      </div>
+
+      <div class="form-group">
+        <label>प्रति (ज्यांना अर्ज करायचा आहे):</label>
+        <textarea id="in-to" oninput="updateLetter()">मा. जिल्हा शल्य चिकित्सक,
+सामान्य रुग्णालय, परभणी.</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>विषय:</label>
+        <input type="text" id="in-subject" value="नैमित्तिक रजा मिळणेबाबत." oninput="updateLetter()">
+      </div>
+
+      <div class="form-group">
+        <label>संबोधन:</label>
+        <input type="text" id="in-salutation" value="महोदय," oninput="updateLetter()">
+      </div>
+
+      <div class="form-group">
+        <label>मुख्य मजकूर (परिच्छेद १):</label>
+        <textarea id="in-body1" oninput="updateLetter()">उपरोक्त विषयास अनुसरून सविनय अर्ज करण्यात येतो की, मला वैयक्तिक कारणास्तव दि. __/__/२०२६ रोजी एक दिवसाची नैमित्तिक रजा हवी आहे.</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>मुख्य मजकूर (परिच्छेद २):</label>
+        <textarea id="in-body2" oninput="updateLetter()">तरी कृपया माझी सदर रजा मंजूर करून सहकार्य करावे, ही नम्र विनंती.</textarea>
+      </div>
+
+      <div class="form-group">
+        <label>अर्जदाराचे नाव:</label>
+        <input type="text" id="in-name" value="डॉ. सुरेश पांडुळे" oninput="updateLetter()">
+      </div>
+
+      <div class="form-group">
+        <label>पदनाम:</label>
+        <input type="text" id="in-designation" value="वैद्यकीय अधिकारी" oninput="updateLetter()">
+      </div>
+
+      <div class="form-group">
+        <label>कार्यालय / पत्ता:</label>
+        <input type="text" id="in-office" value="सामान्य रुग्णालय, परभणी." oninput="updateLetter()">
+      </div>
+
+      <button class="print-btn" onclick="window.print()">प्रिंट / PDF सेव्ह करा</button>
+    </div>
+
+    <!-- उजव्या बाजूचा A4 अर्ज प्रीव्ह्यू -->
+    <div class="letter">
+      
+      <h2 class="title" id="out-title">अर्ज</h2>
+
+      <div class="date">दिनांक: <span id="out-date">२५/१२/२०२६</span></div>
+
+      <div class="to-block">प्रति,<br><span id="out-to">मा. जिल्हा शल्य चिकित्सक,
+सामान्य रुग्णालय, परभणी.</span></div>
+
+      <div class="subject">विषय: <span id="out-subject">नैमित्तिक रजा मिळणेबाबत.</span></div>
+
+      <div class="salutation" id="out-salutation">महोदय,</div>
+
+      <p class="content" id="out-body1">उपरोक्त विषयास अनुसरून सविनय अर्ज करण्यात येतो की, मला वैयक्तिक कारणास्तव दि. __/__/२०२६ रोजी एक दिवसाची नैमित्तिक रजा हवी आहे.</p>
+
+      <p class="content" id="out-body2">तरी कृपया माझी सदर रजा मंजूर करून सहकार्य करावे, ही नम्र विनंती.</p>
+
+      <div class="footer">
+        <div class="signature">
+          आपला विश्वासू,<br><br><br>
+          <strong>(<span id="out-name">डॉ. सुरेश पांडुळे</span>)</strong><br>
+          <span id="out-designation">वैद्यकीय अधिकारी</span><br>
+          <span id="out-office">सामान्य रुग्णालय, परभणी.</span>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <script>
+    function updateLetter() {
+      document.getElementById('out-title').innerText = document.getElementById('in-title').value;
+      document.getElementById('out-date').innerText = document.getElementById('in-date').value;
+      document.getElementById('out-to').innerText = document.getElementById('in-to').value;
+      document.getElementById('out-subject').innerText = document.getElementById('in-subject').value;
+      document.getElementById('out-salutation').innerText = document.getElementById('in-salutation').value;
+      document.getElementById('out-body1').innerText = document.getElementById('in-body1').value;
+      document.getElementById('out-body2').innerText = document.getElementById('in-body2').value;
+      document.getElementById('out-name').innerText = document.getElementById('in-name').value;
+      document.getElementById('out-designation').innerText = document.getElementById('in-designation').value;
+      document.getElementById('out-office').innerText = document.getElementById('in-office').value;
+    }
+  </script>
+
+</body>
+</html>
